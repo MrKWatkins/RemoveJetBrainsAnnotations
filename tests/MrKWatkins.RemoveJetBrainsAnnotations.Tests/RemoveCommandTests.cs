@@ -22,10 +22,10 @@ public sealed class RemoveCommandTests
     public async Task Execute_RemovesAnnotationsAndPreservesOtherMetadata()
     {
         var path = CreateAssembly("Annotated.dll", true);
-        var result = await Run("Annotated.dll");
+        var (ExitCode, Output, Error) = await Run("Annotated.dll");
 
-        result.ExitCode.Should().Equal(0);
-        result.Output.Should().Contain("processed successfully.");
+        ExitCode.Should().Equal(0);
+        Output.Should().Contain("processed successfully.");
         using var assembly = AssemblyDefinition.ReadAssembly(path);
         assembly.MainModule.AssemblyReferences.Any(reference => reference.Name == "JetBrains.Annotations").Should().BeFalse();
         assembly.MainModule.AssemblyReferences.Any(reference => reference.Name == "Other.Annotations").Should().BeTrue();
@@ -44,11 +44,11 @@ public sealed class RemoveCommandTests
         string[] originalReferences;
         using (var original = AssemblyDefinition.ReadAssembly(path))
         {
-            originalReferences = original.MainModule.AssemblyReferences.Select(reference => reference.FullName).ToArray();
+            originalReferences = [.. original.MainModule.AssemblyReferences.Select(reference => reference.FullName)];
         }
-        var result = await Run("Plain.dll");
+        var (ExitCode, Output, Error) = await Run("Plain.dll");
 
-        result.ExitCode.Should().Equal(0);
+        ExitCode.Should().Equal(0);
         using var assembly = AssemblyDefinition.ReadAssembly(path);
         assembly.MainModule.AssemblyReferences.Select(reference => reference.FullName).Should().SequenceEqual(originalReferences);
         assembly.MainModule.Types.Single(type => type.Name == "Example").Fields.Single().Name.Should().Equal("Value");
@@ -62,9 +62,9 @@ public sealed class RemoveCommandTests
         var untouched = CreateAssembly("Untouched.exe", true);
         var original = await File.ReadAllBytesAsync(untouched);
 
-        var result = await Run("**/*.dll");
+        var (ExitCode, Output, Error) = await Run("**/*.dll");
 
-        result.ExitCode.Should().Equal(0);
+        ExitCode.Should().Equal(0);
         foreach (var path in new[] { first, second })
         {
             using var assembly = AssemblyDefinition.ReadAssembly(path);
@@ -88,10 +88,10 @@ public sealed class RemoveCommandTests
     [Test]
     public async Task Execute_NoMatches()
     {
-        var result = await Run("missing*.dll");
+        var (ExitCode, _, Error) = await Run("missing*.dll");
 
-        result.ExitCode.Should().NotEqual(0);
-        result.Error.Should().Contain("did not match any files");
+        ExitCode.Should().NotEqual(0);
+        Error.Should().Contain("did not match any files");
         Directory.GetFiles(directory).Should().BeEmpty();
     }
 
@@ -100,11 +100,10 @@ public sealed class RemoveCommandTests
     {
         var path = Path.Combine(directory, "Broken.dll");
         await File.WriteAllTextAsync(path, "Not an assembly.");
+        var (ExitCode, _, Error) = await Run("Broken.dll");
 
-        var result = await Run("Broken.dll");
-
-        result.ExitCode.Should().NotEqual(0);
-        result.Error.Should().Contain("Exception processing");
+        ExitCode.Should().NotEqual(0);
+        Error.Should().Contain("Exception processing");
         (await File.ReadAllTextAsync(path)).Should().Equal("Not an assembly.");
         File.Exists(path + ".temp").Should().BeFalse();
     }
@@ -112,20 +111,20 @@ public sealed class RemoveCommandTests
     [Test]
     public async Task Execute_MissingPattern()
     {
-        var result = await Run();
+        var (ExitCode, _, Error) = await Run();
 
-        result.ExitCode.Should().NotEqual(0);
-        result.Error.Should().Contain("An error occurred:");
+        ExitCode.Should().NotEqual(0);
+        Error.Should().Contain("An error occurred:");
         Directory.GetFiles(directory).Should().BeEmpty();
     }
 
     [Test]
     public async Task Execute_Help()
     {
-        var result = await Run("--help");
+        var (ExitCode, Output, _) = await Run("--help");
 
-        result.ExitCode.Should().Equal(0);
-        result.Output.Should().Contain("Assemblies");
+        ExitCode.Should().Equal(0);
+        Output.Should().Contain("Assemblies");
     }
 
     private string CreateAssembly(string name, bool annotated)
