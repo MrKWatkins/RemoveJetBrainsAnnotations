@@ -2,7 +2,7 @@
 
 - For C# changes, load and follow the `csharp-conventions` skill.
 
-A .NET 10 command-line tool that rewrites assemblies to remove JetBrains.Annotations metadata.
+A .NET 11 command-line tool that rewrites assemblies to remove JetBrains.Annotations metadata.
 
 - Production code lives under `src`; test code belongs under `tests`.
 - Build `src/RemoveJetBrainsAnnotations.slnx`. Tests use NUnit on Microsoft Testing Platform and `MrKWatkins.Assertions` (`value.Should().Equal(...)`); do not use NUnit assertion APIs.

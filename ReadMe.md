@@ -24,7 +24,7 @@ Assemblies are rewritten in place. Unrelated attributes are preserved. A failed 
 
 ## Local development
 
-Use the .NET 10 SDK:
+Use the .NET 11 SDK:
 
 ```sh
 dotnet build src/RemoveJetBrainsAnnotations.slnx --configuration Release
